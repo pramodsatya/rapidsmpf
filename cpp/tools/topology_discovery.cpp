@@ -82,7 +82,11 @@ void output_json(rapidsmpf::SystemTopologyInfo const& topology) {
               << "\",\n";
     std::cout << "    \"num_gpus\": " << topology.num_gpus << ",\n";
     std::cout << "    \"num_numa_nodes\": " << topology.num_numa_nodes << ",\n";
-    std::cout << "    \"num_network_devices\": " << topology.num_network_devices << "\n";
+    std::cout << "    \"num_network_devices\": " << topology.num_network_devices << ",\n";
+    std::cout << "    \"cpu\": {\n";
+    std::cout << "      \"type\": \"" << JsonBuilder::escape_string(topology.cpu_type) << "\",\n";
+    std::cout << "      \"cores\": " << topology.num_cpu_cores << "\n";
+    std::cout << "    }\n";
     std::cout << "  },\n";
 
     std::cout << "  \"gpus\": [\n";
@@ -106,7 +110,28 @@ void output_json(rapidsmpf::SystemTopologyInfo const& topology) {
         std::cout << "      \"memory_binding\": "
                   << JsonBuilder::to_json_array(gpu.memory_binding) << ",\n";
         std::cout << "      \"network_devices\": "
-                  << JsonBuilder::to_json_array(gpu.network_devices) << "\n";
+                  << JsonBuilder::to_json_array(gpu.network_devices) << ",\n";
+
+        std::cout << "      \"interconnect_details\": [\n";
+        const auto& interconnects = gpu.peer_connections;
+        if (!interconnects.empty()) {
+            for (auto it = interconnects.begin(); it != interconnects.end(); ++it) {
+                std::cout << "        {\n";
+                std::cout << "          \"peer_gpu_id\": " << it->first << ",\n";
+                std::cout << "          \"link_type\": \"" << JsonBuilder::escape_string(it->second.link_type) << "\",\n";
+                std::cout << "          \"topology_level\": " << it->second.topology_level << "\n";
+                
+                // Check if this is the last element
+                auto next_it = std::next(it);
+                if (next_it != interconnects.end()) {
+                    std::cout << "        },\n";
+                } else {
+                    std::cout << "        }\n";
+                }
+            }
+        }
+        std::cout << "      ]\n";
+
         std::cout << "    }";
         if (i < topology.gpus.size() - 1) {
             std::cout << ",";
@@ -119,11 +144,14 @@ void output_json(rapidsmpf::SystemTopologyInfo const& topology) {
     for (size_t i = 0; i < topology.network_devices.size(); ++i) {
         auto const& dev = topology.network_devices[i];
         std::cout << "    {\n";
-        std::cout << "      \"name\": \"" << JsonBuilder::escape_string(dev.name)
-                  << "\",\n";
+        std::cout << "      \"name\": \"" << JsonBuilder::escape_string(dev.name) << "\",\n";
+        std::cout << "      \"device_type\": \"" << JsonBuilder::escape_string(dev.device_type) << "\",\n";
         std::cout << "      \"numa_node\": " << dev.numa_node << ",\n";
-        std::cout << "      \"pci_bus_id\": \""
-                  << JsonBuilder::escape_string(dev.pci_bus_id) << "\"\n";
+        std::cout << "      \"pci_bus_id\": \"" << JsonBuilder::escape_string(dev.pci_bus_id) << "\",\n";
+        std::cout << "      \"status\": {\n";
+        std::cout << "        \"is_up\": " << (dev.is_up ? "true" : "false") << ",\n";
+        std::cout << "        \"link_speed\": \"" << JsonBuilder::escape_string(dev.link_speed) << "\"\n";
+        std::cout << "      }\n";
         std::cout << "    }";
         if (i < topology.network_devices.size() - 1) {
             std::cout << ",";

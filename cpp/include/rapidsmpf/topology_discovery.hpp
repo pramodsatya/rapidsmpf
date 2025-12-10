@@ -6,10 +6,18 @@
 #pragma once
 
 #include <optional>
-#include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace rapidsmpf {
+
+/**
+ * @brief GPU interconnect information.
+ */
+struct GpuInterconnectInfo {
+    std::string link_type; // NVLink or PCIe
+    int topology_level;    // NVML topology level
+};
 
 /**
  * @brief GPU information.
@@ -25,6 +33,7 @@ struct GpuTopologyInfo {
     std::vector<int> memory_binding;  ///< NUMA nodes for memory binding.
     std::vector<std::string>
         network_devices;  ///< Network devices (NICs) optimal for this GPU.
+    std::unordered_map<int, GpuInterconnectInfo> peer_connections; /// GPU interconnect info.
 };
 
 /**
@@ -34,6 +43,9 @@ struct NetworkDeviceInfo {
     std::string name;  ///< Device name (e.g., "mlx5_0").
     int numa_node;  ///< NUMA node ID (-1 if unknown).
     std::string pci_bus_id;  ///< PCI bus ID.
+    std::string device_type;  ///< Device type (InfiniBand, Ethernet).
+    bool is_up;  ///< Interface operational state (up/down).
+    std::string link_speed;  ///< Current link speed (e.g., "100 Gb/s").
 };
 
 /**
@@ -44,6 +56,8 @@ struct SystemTopologyInfo {
     unsigned int num_gpus;  ///< Total number of GPUs.
     int num_numa_nodes;  ///< Total number of NUMA nodes.
     int num_network_devices;  ///< Total number of network devices.
+    std::string cpu_type;  ///< CPU model/type name.
+    int num_cpu_cores;  ///< Total number of CPU cores.
     std::vector<GpuTopologyInfo> gpus;  ///< GPU topology information.
     std::vector<NetworkDeviceInfo> network_devices;  ///< Network device information.
 };
